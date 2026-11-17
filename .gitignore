@@ -13,7 +13,12 @@ ENV/
 .env
 .env.*
 
-
+# Large/generated files
+*.db
+*.sqlite3
+*.index
+*.pkl
+data/*.csv
 
 
 
