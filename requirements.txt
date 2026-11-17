@@ -1,0 +1,13 @@
+flask
+gunicorn
+faiss-cpu
+sentence-transformers
+scikit-learn
+thefuzz
+nltk
+numpy
+pandas
+joblib
+xgboost
+psycopg2-binary
+python-dotenv

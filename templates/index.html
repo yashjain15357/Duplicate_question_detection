@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Duplicate Question Prevention</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  </head>
+  <body>
+    <div class="container">
+      <div class="card">
+        <h1>Duplicate Question Prevention</h1>
+        <p class="subtitle">Enter a question to check if it already exists in the database before saving it.</p>
+
+        {% if message %}
+          <div class="alert {{ message_type }}">{{ message }}</div>
+        {% endif %}
+
+        <form method="POST">
+          <div>
+            <label for="question">Question</label>
+            <textarea id="question" name="question" placeholder="How do I improve my Python coding skills?">{{ submitted_question or '' }}</textarea>
+          </div>
+          <button type="submit">Submit Question</button>
+        </form>
+
+        <div class="questions">
+          <h2>Recent questions</h2>
+          {% if questions %}
+            <ul class="question-list">
+              {% for _, question in questions %}
+                <li>{{ question }}</li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="muted">No questions saved yet.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
