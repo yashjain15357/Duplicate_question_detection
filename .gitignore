@@ -1,7 +1,12 @@
-# Python bytecode
+# Python bytecode and caches
 __pycache__/
 *.py[cod]
 *$py.class
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
 # Virtual environments
 .venv/
@@ -12,20 +17,32 @@ ENV/
 # Environment variables
 .env
 .env.*
+.env.local
 
-# Large/generated files
+# Jupyter notebooks
+.ipynb_checkpoints/
+
+# Generated ML/data artifacts
 *.db
 *.sqlite3
-*.index
 *.pkl
+*.index
+*.joblib
+*.npy
+*.npz
+*.h5
+*.hdf5
+*.model
+
+# Data files (keep raw data local unless intentionally tracked)
 data/*.csv
-
-
+data/*.parquet
+data/*.json
+data/*.zip
 
 # Logs and coverage
 *.log
 .coverage
-.pytest_cache/
 htmlcov/
 
 # OS files
@@ -42,7 +59,7 @@ dist/
 *.egg-info/
 .eggs/
 
-# Model / cache / temp files
+# Temporary files
 .cache/
 *.tmp
 *.temp
