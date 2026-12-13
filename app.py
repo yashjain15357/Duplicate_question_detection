@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import hashlib
 import os
 
 from flask import Flask, jsonify, render_template, request
@@ -16,39 +15,9 @@ from database import (
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "dev-secret-key")
 
-EMBEDDING_DIM = 384
-
 
 def normalize_question(value: str) -> str:
     return " ".join(str(value).strip().split())
-
-
-def build_hash_vector(text: str):
-    import numpy as np
-
-    vector = np.zeros(EMBEDDING_DIM, dtype=np.float32)
-    for index, token in enumerate(str(text).lower().split()):
-        digest = hashlib.sha256(token.encode("utf-8")).hexdigest()
-        slot = int(digest[:8], 16) % EMBEDDING_DIM
-        vector[slot] += 1.0 + (index % 3) * 0.1
-
-    norm = float(np.linalg.norm(vector))
-    if norm > 0.0:
-        vector /= norm
-    return vector
-
-
-def update_faiss_if_available(question_text: str, db_id: int) -> None:
-    if os.getenv("VERCEL"):
-        return
-    try:
-        from faiss_indexer import add_vector_to_faiss, load_faiss_index
-
-        index = load_faiss_index()
-        vector = build_hash_vector(question_text)
-        add_vector_to_faiss(index, vector, db_id)
-    except Exception:
-        pass
 
 
 @app.route("/health", methods=["GET"])
@@ -78,8 +47,7 @@ def index():
             message_type = "error"
         else:
             try:
-                new_id = insert_question(cleaned_question)
-                update_faiss_if_available(cleaned_question, new_id)
+                insert_question(cleaned_question)
                 message = "Question accepted and stored successfully."
                 message_type = "success"
                 submitted_question = ""

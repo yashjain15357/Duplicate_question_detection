@@ -81,3 +81,16 @@ node_modules/
 .cache/
 *.tmp
 *.temp
+
+# Unused project artifacts
+*.png
+*.jpg
+*.jpeg
+*.pkl
+*.ipynb
+*.sql
+Dockerfile
+docker-compose.yml
+.vercelignore
+faiss_indexer.py
+features.py

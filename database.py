@@ -344,13 +344,6 @@ def import_questions_from_data_folder() -> int:
                 else:
                     total_inserted += _insert_unique_questions(connection, values_to_insert)
 
-    try:
-        from faiss_indexer import sync_faiss_index_with_database
-
-        sync_faiss_index_with_database()
-    except Exception:
-        pass
-
     return total_inserted
 
 
