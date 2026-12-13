@@ -84,6 +84,7 @@ node_modules/
 
 # Unused project artifacts
 *.png
+!/demo_image/*.png
 *.jpg
 *.jpeg
 *.pkl
