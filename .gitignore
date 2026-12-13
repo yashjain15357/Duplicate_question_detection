@@ -48,8 +48,9 @@ ENV/
 
 # Raw data and downloadable exports
 /data/*.csv
-/data/*.parquet
-/data/*.json
+/data/*.tsv
+/data/*.csv.gz
+/data/*.tar
 /data/*.zip
 
 # Logs and coverage
