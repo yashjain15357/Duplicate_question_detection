@@ -1,42 +1,50 @@
-# NLP Project
+# NLP Question Project
 
-A Streamlit app for duplicate question detection using SQLite storage and an optional FAISS similarity index.
+Flask duplicate-question application using Neon PostgreSQL in production and SQLite only for local legacy migration.
 
-## Run locally
+## Local setup
 
-1. Create and activate your virtual environment.
-2. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-3. Start the app:
-   ```bash
-   streamlit run app.py
-   ```
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+```
 
-## Streamlit Cloud deployment
+Set `DATABASE_URL` and `USE_POSTGRES=true` in `.env`, then run:
 
-- Set the app entry point to `app.py`.
-- Keep `requirements.txt` in the repository root of the deployed app folder.
-- Do not rely on committing generated files like `questions.db` or `questions.index`.
-- If you want persistent data across deployments, use an external database instead of local SQLite.
+```powershell
+python app.py
+```
 
-## Database strategy
+Open `http://127.0.0.1:5000`.
 
-### Good for local development
-- SQLite is fine for your laptop.
-- Keep `questions.db` out of GitHub because it is generated data.
-- Rebuild it locally from your CSV files when needed.
+## Migrate SQLite data to Neon
 
-### Best for Streamlit Cloud / production
-- Use PostgreSQL, Supabase, or another hosted database.
-- Local SQLite on Streamlit Cloud is temporary and can reset when the app restarts.
-- For a public demo, SQLite is okay if you only need a lightweight, non-persistent prototype.
+Place the existing `questions.db` in the project root. The database module loads `.env`, initializes the Neon table, creates a unique text index, and copies unique SQLite questions.
 
-## Generated files
+```powershell
+python database.py
+```
 
-The app may create:
-- `questions.db`
-- `questions.index`
+Use the migration repeatedly; existing Neon questions are skipped.
 
-These are intentionally ignored by Git because they are generated artifacts.
+## Vercel deployment
+
+1. Push the project to GitHub.
+2. Import it into Vercel.
+3. Add environment variables:
+   - `USE_POSTGRES=true`
+   - `DATABASE_URL=<Neon PostgreSQL connection string>`
+   - `SECRET_KEY=<long random secret>`
+4. Deploy. `vercel.json` routes requests to `app.py`, and `.vercelignore` excludes large local datasets, `.db`, `.index`, and virtual environments.
+5. Verify `/health` returns `{"status": "ok"}`.
+
+Do not put the Neon password in source code or commit `.env`.
+
+## Database behavior
+
+- Production: Neon PostgreSQL
+- Local migration source: SQLite `questions.db`
+- Duplicate protection: application check plus PostgreSQL unique MD5 expression index (`uq_questions_text_md5`)
+- FAISS: optional only and disabled on Vercel

@@ -1,5 +1,6 @@
 # Python bytecode and caches
 __pycache__/
+**/__pycache__/
 *.py[cod]
 *$py.class
 *.pyo
@@ -10,20 +11,31 @@ __pycache__/
 
 # Virtual environments
 .venv/
+.venv-1/
 venv/
 env/
 ENV/
 
-# Environment variables
+# Environment variables and credentials
 .env
 .env.*
+!.env.example
 .env.local
+
+# Credentials, key files, and database dumps
+*.pem
+*.key
+*.p12
+*.crt
+*.sql
 
 # Jupyter notebooks
 .ipynb_checkpoints/
 
-# Generated ML/data artifacts
+# Generated databases and ML/data artifacts
 *.db
+*.db-journal
+*.sqlite
 *.sqlite3
 *.pkl
 *.index
@@ -34,16 +46,18 @@ ENV/
 *.hdf5
 *.model
 
-# Data files (keep raw data local unless intentionally tracked)
-data/*.csv
-data/*.parquet
-data/*.json
-data/*.zip
+# Raw data and downloadable exports
+/data/*.csv
+/data/*.parquet
+/data/*.json
+/data/*.zip
 
 # Logs and coverage
 *.log
 .coverage
+.coverage.*
 htmlcov/
+coverage.xml
 
 # OS files
 .DS_Store
@@ -53,13 +67,16 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Build / packaging
+# Build and package outputs
 build/
 dist/
 *.egg-info/
 .eggs/
+site/
 
-# Temporary files
+# Deployment and frontend caches
+.vercel/
+node_modules/
 .cache/
 *.tmp
 *.temp

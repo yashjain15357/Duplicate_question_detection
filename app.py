@@ -3,15 +3,18 @@ from __future__ import annotations
 import hashlib
 import os
 
-import numpy as np
-from flask import Flask, render_template, request
+from flask import Flask, jsonify, render_template, request
 
-from database import get_all_questions, init_db, insert_question, question_exists
+from database import (
+    DuplicateQuestionError,
+    check_db_connection,
+    get_recent_questions,
+    insert_question,
+    question_exists,
+)
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "dev-secret-key")
-
-init_db()
 
 EMBEDDING_DIM = 384
 
@@ -20,7 +23,9 @@ def normalize_question(value: str) -> str:
     return " ".join(str(value).strip().split())
 
 
-def build_hash_vector(text: str) -> np.ndarray:
+def build_hash_vector(text: str):
+    import numpy as np
+
     vector = np.zeros(EMBEDDING_DIM, dtype=np.float32)
     for index, token in enumerate(str(text).lower().split()):
         digest = hashlib.sha256(token.encode("utf-8")).hexdigest()
@@ -34,6 +39,8 @@ def build_hash_vector(text: str) -> np.ndarray:
 
 
 def update_faiss_if_available(question_text: str, db_id: int) -> None:
+    if os.getenv("VERCEL"):
+        return
     try:
         from faiss_indexer import add_vector_to_faiss, load_faiss_index
 
@@ -42,6 +49,15 @@ def update_faiss_if_available(question_text: str, db_id: int) -> None:
         add_vector_to_faiss(index, vector, db_id)
     except Exception:
         pass
+
+
+@app.route("/health", methods=["GET"])
+def health():
+    try:
+        check_db_connection()
+        return jsonify({"status": "ok"}), 200
+    except Exception as exc:
+        return jsonify({"status": "error", "detail": str(exc)}), 500
 
 
 @app.route("/", methods=["GET", "POST"])
@@ -61,13 +77,17 @@ def index():
             message = "Duplicate question detected. This question already exists in the database."
             message_type = "error"
         else:
-            new_id = insert_question(cleaned_question)
-            update_faiss_if_available(cleaned_question, new_id)
-            message = "Question accepted and stored successfully."
-            message_type = "success"
-            submitted_question = ""
+            try:
+                new_id = insert_question(cleaned_question)
+                update_faiss_if_available(cleaned_question, new_id)
+                message = "Question accepted and stored successfully."
+                message_type = "success"
+                submitted_question = ""
+            except DuplicateQuestionError:
+                message = "Duplicate question detected. This question already exists in the database."
+                message_type = "error"
 
-    questions = get_all_questions()[:10]
+    questions = get_recent_questions(10)
     return render_template(
         "index.html",
         message=message,
