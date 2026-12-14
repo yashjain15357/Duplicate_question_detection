@@ -1,199 +1,202 @@
 # Duplicate Question Detection
 
-A Flask web application that prevents duplicate questions from being stored in a PostgreSQL database. The application accepts a question, normalizes it, checks it against existing records, and displays the latest saved questions.
+A Flask-based duplicate question detection web application. It combines exact database matching, FAISS similarity retrieval, GloVe word embeddings, engineered text features, and an XGBoost reranker.
 
-## Live Demo
+## Live demo
 
-[Open the live project](https://duplicate-question-detection-weld.vercel.app/)
-
-### Application Preview
-
-![Duplicate Question Detection home page](demo_image/Screenshot%202026-12-13%20152746.png)
-
-![Duplicate Question Detection duplicate detection](demo_image/Screenshot%202026-12-13%20152810.png)
+[Open the deployed application](https://duplicate-question-detection-rmlr8ixvy-jainy9089-4487s-projects.vercel.app/)
 
 ## Features
 
-- Submit questions through a simple web form
-- Automatically remove extra spaces in submitted text
-- Detect duplicate questions before insertion
-- Save unique questions in Neon PostgreSQL
-- Display the ten most recently added questions
-- Return database health status through `/health`
-- Use SQLite only as a local migration source
-- Deploy the Flask application on Vercel
+- Submit a question to the database.
+- Reject exact duplicate questions using SQLite or PostgreSQL.
+- Search for 10 similar questions using FAISS.
+- Retrieve 20 candidate questions from FAISS and rerank them with XGBoost.
+- Display candidate FAISS similarity scores and duplicate probabilities.
+- Store accepted questions and update the FAISS index.
+- Support SQLite locally and PostgreSQL through environment variables.
 
-## How the Project Works
-
-1. A user enters a question in the web interface.
-2. Flask receives the submitted form data.
-3. The application normalizes whitespace in the question.
-4. `database.py` checks whether the normalized question already exists.
-5. If it is new, the question is inserted into the PostgreSQL `questions` table.
-6. PostgreSQL's unique MD5 expression index provides database-level duplicate protection.
-7. The application reloads the ten newest questions and displays them on the page.
-8. Submitting the same question again returns a duplicate warning and does not create another record.
-
-## Application Workflow
+## Detection workflow
 
 ```text
-Browser
-   |
-   | POST / question
-   v
-Flask Application (app.py)
-   |
-   | Normalize question
-   v
-Database Functions (database.py)
-   |
-   | Check existing question
-   v
-Neon PostgreSQL
-   |
-   | Insert if unique / reject if duplicate
-   v
-Flask renders result and recent questions
+User question
+    |
+    v
+Normalize whitespace and text
+    |
+    v
+Exact database match check
+    |
+    | if not found
+    v
+Generate 384-dimensional hash vector
+    |
+    v
+Search top 20 FAISS candidates
+    |
+    v
+Generate GloVe 300D vector for input question
+Generate GloVe 300D vector for candidate question
+Add 21 engineered text features
+    |
+    v
+XGBoost receives 621 features
+    |
+    v
+If probability >= 0.75: duplicate
+Otherwise: accept and save
 ```
 
-## Database Workflow
+The exact SQL lookup is the fastest duplicate check. FAISS and XGBoost are used for semantically or lexically similar questions that are not exactly equal.
 
-- **Vercel production:** Neon PostgreSQL
-- **Local development:** PostgreSQL through the `DATABASE_URL` environment variable
-- **Legacy migration:** SQLite `questions.db`
+## Machine-learning model
 
-The `questions` table contains:
+### Model files
 
-- `id` — PostgreSQL serial primary key
-- `question_text` — question text
+- `xgbmodel.pkl`: retrained 621-feature XGBoost classifier.
+- `preprocessing_assets.pkl`: GloVe vectors, stopwords, and contraction mappings.
+- `train_assets_reranker.py`: retrains the 621-feature model.
 
-The application creates a unique MD5 expression index on `question_text`. This prevents duplicate rows even when two insert requests arrive concurrently.
+The held-out evaluation for the retrained model was:
 
-## Technology Stack
+| Metric | Score |
+|---|---:|
+| Accuracy | 80% |
+| Duplicate precision | 77% |
+| Duplicate recall | 85% |
+| Duplicate F1 | 81% |
 
-- Python
-- Flask
-- PostgreSQL
-- Neon
-- psycopg2
-- python-dotenv
-- HTML and CSS
-- Vercel
+These metrics are based on a balanced training sample and a held-out test split. Production accuracy may vary.
 
-## Project Structure
+## FAISS index
+
+`faiss_indexer.py` contains the FAISS implementation:
+
+- 384-dimensional hash vectors.
+- `IndexFlatIP` with inner-product similarity.
+- `IndexIDMap` to associate vectors with database IDs.
+- Persistent index stored in `questions.index`.
+- Local database currently contains 50,000 questions.
+
+FAISS candidates are reranked by XGBoost rather than being considered duplicates only from a similarity score.
+
+## Project structure
 
 ```text
-app.py                 Flask routes and web request handling
-database.py            Neon PostgreSQL and SQLite migration functions
-requirements.txt       Python dependencies
-vercel.json            Vercel Python deployment configuration
-.env.example           Example local environment variables
-templates/index.html   Application page template
-static/css/style.css   Application styling
-demo_image/            Screenshots used in project documentation
+app.py                         Flask application and routes
+database.py                    SQLite/PostgreSQL database operations
+faiss_indexer.py               FAISS index creation, sync, and search
+features.py                    21 engineered question-pair features
+reranker.py                    GloVe and XGBoost reranking logic
+train_assets_reranker.py       621-feature model training
+train_reranker.py              Legacy 21-feature training script
+preprocessing_assets.pkl       GloVe and preprocessing assets
+xgbmodel.pkl                   Current trained XGBoost model
+preprocessing.ipynb            Original data preprocessing experiments
+colab_preprocessing.ipynb      Colab training and model creation notebook
+templates/index.html           Web interface
+static/css/style.css           Frontend styling
+questions.db                   Local SQLite database
+questions.index                Generated FAISS index
 ```
 
-## Local Setup
+## Local setup
 
 ### 1. Clone the repository
 
-```powershell
-git clone https://github.com/yashjain15357/Duplicate_question_detection.git
-cd Duplicate_question_detection
+```bash
+git clone <repository-url>
+cd <project-folder>
 ```
 
-### 2. Create and activate a virtual environment
+### 2. Create a virtual environment
 
-```powershell
+```bash
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.venv\Scripts\activate
+```
+
+Linux/macOS:
+
+```bash
+source .venv/bin/activate
 ```
 
 ### 3. Install dependencies
 
-```powershell
+```bash
 pip install -r requirements.txt
 ```
 
-### 4. Configure environment variables
+### 4. Run the Flask app
 
-Copy the example file:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Set these values in `.env`:
-
-```text
-USE_POSTGRES=true
-DATABASE_URL=your_neon_postgresql_connection_string
-SECRET_KEY=your_long_random_secret
-```
-
-Do not commit `.env` or expose database credentials in source code.
-
-### 5. Start the application
-
-```powershell
+```bash
 python app.py
 ```
 
-Open `http://127.0.0.1:5000`.
-
-## Database Health Check
-
-The health endpoint is available at:
+Open:
 
 ```text
-/health
+http://localhost:5000
 ```
 
-A successful response is:
+## Environment variables
 
-```json
-{"status":"ok"}
+Optional PostgreSQL configuration:
+
+```text
+USE_POSTGRES=True
+DATABASE_URL=postgresql://user:password@host:5432/database
+SECRET_KEY=your-secret-key
+PORT=5000
 ```
 
-## SQLite to Neon Migration
+If PostgreSQL variables are not set, the app uses `questions.db`.
 
-If the local `questions.db` file contains existing questions, migrate them to Neon:
+## Retrain the XGBoost model
 
-```powershell
-python database.py
+Run only when retraining is needed:
+
+```bash
+python train_assets_reranker.py
 ```
 
-The migration:
+This script:
 
-- Initializes the PostgreSQL table
-- Reads questions from local SQLite
-- Normalizes and removes empty values
-- Copies questions in batches
-- Skips duplicate questions already present in Neon
+- Reads `data/train.csv`.
+- Balances the duplicate and non-duplicate classes.
+- Generates GloVe and engineered features.
+- Trains an XGBoost classifier.
+- Overwrites `xgbmodel.pkl`.
 
-## Vercel Deployment
+Do not run it during normal app requests or startup.
 
-1. Push the project to GitHub.
-2. Import the repository into Vercel.
-3. Add these environment variables:
-   - `USE_POSTGRES=true`
-   - `DATABASE_URL=<Neon PostgreSQL connection string>`
-   - `SECRET_KEY=<long random secret>`
-4. Deploy the project.
+## Docker
 
-Vercel executes `app.py` according to `vercel.json`. SQLite and FAISS files are not suitable as persistent Vercel storage; Neon PostgreSQL is the production database.
+Build and run:
 
-## Repository Files to Keep Private
+```bash
+docker build -t duplicate-question-app .
+docker run -p 5000:5000 -e PORT=5000 duplicate-question-app
+```
 
-The `.gitignore` file excludes:
+Docker Compose can run an app container and PostgreSQL container, but the current compose file should be checked because it also contains an outdated Streamlit command for this Flask app.
 
-- `.env` and environment secret files
-- SQLite databases
-- Database dumps
-- Python virtual environments
-- Python caches
-- Large generated data files
+## Deployment notes
+
+- SQLite and `questions.index` are generated artifacts and are not suitable as long-term serverless storage.
+- Vercel serverless deployments have limited persistent storage and package/memory constraints.
+- The GloVe preprocessing asset is approximately 491 MB.
+- For reliable production deployment, use PostgreSQL or another hosted database and persistent object storage for the assets and FAISS index.
+- Render, Railway, or Docker-based hosting are generally more suitable for this current architecture.
+
+## Limitations
+
+- FAISS candidate retrieval currently uses hash vectors rather than GloVe vectors.
+- The GloVe asset is large and may cause slow cold starts.
+- SQLite changes can be lost in ephemeral deployment environments.
+- XGBoost probability is a reranking score; the 0.75 threshold should be tuned using live validation data.
 
 ## License
 
-Add a license to the repository if this project will be shared publicly.
+Add the project license here before public distribution.

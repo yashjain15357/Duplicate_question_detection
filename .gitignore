@@ -1,97 +1,63 @@
+# Generated database and search index
+data/test.csv
+questions.db
+questions.db-*
+questions.db-journal
+questions.db-wal
+questions.db-shm
+questions.index
+questions_backup_*.db
+
+# Backup or temporary model exports
+*.corrupted-backup.pkl
+*.backup.pkl
+
 # Python bytecode and caches
 __pycache__/
-**/__pycache__/
 *.py[cod]
 *$py.class
-*.pyo
-*.pyd
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 
 # Virtual environments
 .venv/
-.venv-1/
 venv/
 env/
 ENV/
 
-# Environment variables and credentials
+# Local environment files
 .env
 .env.*
 !.env.example
-.env.local
 
-# Credentials, key files, and database dumps
-*.pem
-*.key
-*.p12
-*.crt
-*.sql
-
-# Jupyter notebooks
-.ipynb_checkpoints/
-
-# Generated databases and ML/data artifacts
-*.db
-*.db-journal
-*.sqlite
-*.sqlite3
-*.pkl
-*.index
-*.joblib
-*.npy
-*.npz
-*.h5
-*.hdf5
-*.model
-
-# Raw data and downloadable exports
-/data/*.csv
-/data/*.tsv
-/data/*.csv.gz
-/data/*.tar
-/data/*.zip
-
-# Logs and coverage
-*.log
-.coverage
-.coverage.*
-htmlcov/
-coverage.xml
+# IDE/editor files
+.vscode/
+.idea/
+*.swp
+*.swo
 
 # OS files
 .DS_Store
 Thumbs.db
 
-# Editor settings
-.vscode/
-.idea/
+# Logs
+*.log
 
-# Build and package outputs
+# Python packaging/build artifacts
 build/
 dist/
 *.egg-info/
 .eggs/
-site/
 
-# Deployment and frontend caches
-.vercel/
-node_modules/
-.cache/
-*.tmp
-*.temp
+# Jupyter notebooks checkpoints
+.ipynb_checkpoints/
 
-# Unused project artifacts
-*.png
-!/demo_image/*.png
-*.jpg
-*.jpeg
-*.pkl
-*.ipynb
-*.sql
-Dockerfile
-docker-compose.yml
-.vercelignore
-faiss_indexer.py
-features.py
+# Local uploads and temp files
+uploads/
+tmp/
+temp/
+
+# Render / deployment local settings
+render.yaml.local
+runtime.txt.local

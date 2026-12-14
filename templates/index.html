@@ -10,7 +10,7 @@
     <div class="container">
       <div class="card">
         <h1>Duplicate Question Prevention</h1>
-        <p class="subtitle">Enter a question to check if it already exists in the database before saving it.</p>
+        <p class="subtitle">Search for related questions or save a new question.</p>
 
         {% if message %}
           <div class="alert {{ message_type }}">{{ message }}</div>
@@ -21,8 +21,29 @@
             <label for="question">Question</label>
             <textarea id="question" name="question" placeholder="How do I improve my Python coding skills?">{{ submitted_question or '' }}</textarea>
           </div>
-          <button type="submit">Submit Question</button>
+          <div class="form-actions">
+            <button type="submit" name="action" value="search">Search 10 Related Questions</button>
+            <button class="secondary-button" type="submit" name="action" value="submit">Submit &amp; Save</button>
+          </div>
         </form>
+
+        {% if related_questions %}
+          <div class="questions related-questions">
+            <h2>Related questions</h2>
+            <ol class="question-list">
+              {% for result in related_questions %}
+                <li>
+                  <div class="question-text">{{ result.question }}</div>
+                  <div class="question-score">
+                    FAISS: {{ "%.3f"|format(result.score) }} |
+                    XGBoost duplicate probability: {{ "%.3f"|format(result.get('duplicate_probability', 0)) }}
+                    {% if result.get('duplicate') %}<span class="duplicate-tag">Duplicate</span>{% endif %}
+                  </div>
+                </li>
+              {% endfor %}
+            </ol>
+          </div>
+        {% endif %}
 
         <div class="questions">
           <h2>Recent questions</h2>

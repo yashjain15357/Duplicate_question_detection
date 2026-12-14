@@ -79,6 +79,16 @@ button:hover {
   opacity: 0.95;
 }
 
+.form-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.secondary-button {
+  background: #4b5563;
+}
+
 .alert {
   border-radius: 10px;
   padding: 12px 14px;
@@ -102,6 +112,11 @@ button:hover {
   margin-top: 28px;
 }
 
+.related-questions {
+  border-top: 1px solid var(--border);
+  padding-top: 4px;
+}
+
 .question-list {
   list-style: none;
   padding: 0;
@@ -117,6 +132,26 @@ button:hover {
   background: #fafafa;
 }
 
+.question-text {
+  font-weight: 600;
+}
+
+.question-score {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 6px;
+}
+
 .muted {
   color: var(--muted);
+}
+
+.duplicate-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #fee2e2;
+  color: var(--danger);
+  font-weight: 700;
 }
